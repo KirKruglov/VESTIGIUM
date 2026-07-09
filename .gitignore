@@ -1,0 +1,11 @@
+# Build artifacts
+/vestigium
+/dist/
+
+# Test / coverage
+*.test
+*.out
+coverage.*
+
+# OS
+.DS_Store
