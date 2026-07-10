@@ -27,10 +27,12 @@ cli/
 │   ├── config/      # загрузка конфига, дефолты
 │   ├── model/       # внутренние контракты данных
 │   ├── provider/    # обёртка над claude и codex, headless-вызов, роли A/B
+│   ├── analyze/     # протокол разбора A→B→согласие поверх provider
 │   ├── collect/     # сбор контекста падения: тест-команда, git-контекст
 │   ├── journal/     # запись и поиск расследований в .vestigium/journal
 │   ├── worktree/    # временный git worktree, эксперименты
-│   └── loop/        # оркестратор петли debug
+│   ├── loop/        # оркестратор петли debug
+│   └── doctor/      # проверки окружения и инструкции по исправлению
 └── docs/            # ARCHITECTURE.md, data-contracts.md, development.md
 ```
 
