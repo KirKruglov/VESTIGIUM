@@ -1,119 +1,119 @@
 # ARCHITECTURE
 
-Технические требования и устройство VESTIGIUM: какие технологии используются и как организован код. Опорный документ при разработке.
+Technical design of VESTIGIUM: stack, package layout, and how the pieces fit together. Reference document for development.
 
-Статус элемента: `зафиксировано` — решение принято и не меняется без пересмотра архитектуры; `предварительно` — уточняется по мере реализации. 
-Состав полей контрактов — в `data-contracts.md`. Форматы вывода, флаги команд, коды выхода и схемы полей здесь не дублируются.
+Element status: `settled` — decision is final and does not change without an architecture review; `provisional` — refined as implementation progresses.
+Contract field lists live in `data-contracts.md`. Output formats, command flags, exit codes, and field schemas are not duplicated here.
 
-## 1. Технологический стек
+## 1. Technology stack
 
-| Элемент | Значение | Статус |
+| Element | Value | Status |
 |---|---|---|
-| Язык | Go | `зафиксировано` |
-| Поставка | Один статический бинарник, кросс-платформенная сборка | `зафиксировано` |
-| Установка | Скрипт `curl \| sh` в `~/.local/bin`, без Go-тулчейна у пользователя; `go install` не используется | `зафиксировано` |
-| Версия тулчейна | Go 1.26.4 (директива `go` в `go.mod`) | `зафиксировано` |
-| CLI-фреймворк | cobra (`github.com/spf13/cobra`) | `зафиксировано` |
-| Линтер, форматтер | golangci-lint v2 (конфиг `.golangci.yml`, форматтеры `gofmt` + `goimports`) | `зафиксировано` |
+| Language | Go | `settled` |
+| Delivery | Single static binary, cross-platform builds | `settled` |
+| Install | `curl \| sh` into `~/.local/bin`, no Go toolchain on the user machine; `go install` is not used | `settled` |
+| Toolchain version | Go 1.26.4 (`go` directive in `go.mod`) | `settled` |
+| CLI framework | cobra (`github.com/spf13/cobra`) | `settled` |
+| Linter, formatter | golangci-lint v2 (config `.golangci.yml`, formatters `gofmt` + `goimports`) | `settled` |
 
-Раскладка команд (корневая команда и подкоманды) от выбора фреймворка почти не зависит и приведена в разделе 2.
+Command layout (root command and subcommands) barely depends on the framework choice; see section 2.
 
-## 2. Раскладка пакетов Go
+## 2. Go package layout
 
-Раскладка предварительная, по доменам; детализация уточняется после выбора CLI-фреймворка.
+Layout is domain-oriented; detail evolves with the CLI surface.
 
 ```
 cli/
 ├── cmd/
-│   └── vestigium/        # точка входа, main
+│   └── vestigium/        # entry point, main
 ├── internal/
-│   ├── command/          # корневая команда, роутинг подкоманд
-│   ├── output/           # уровни вывода, цвет при выводе в пайп, единая обработка ошибок
-│   ├── config/           # загрузка конфига, дефолты
-│   ├── model/            # общие внутренние контракты данных (раздел 3)
-│   ├── provider/         # обёртка над claude и codex, headless-вызов, роли A/B
-│   ├── collect/          # сбор контекста падения: прогон тест-команды, git-контекст
-│   ├── git/              # тонкая обёртка над git CLI: корень репо, read-only запросы
-│   ├── journal/          # запись и поиск расследований в .vestigium/journal
-│   ├── worktree/         # временный git worktree, эксперименты
-│   ├── analyze/          # кросс-вендорный разбор A→B→согласие
-│   ├── doctor/           # проверка окружения (claude/codex/git) для команды doctor
-│   ├── loop/             # оркестратор петли debug
-│   └── textutil/         # общие текстовые хелперы (разбор JSON, усечение потоков)
+│   ├── command/          # root command, subcommand routing
+│   ├── output/           # output levels, color when piped, unified error handling
+│   ├── config/           # config load, defaults
+│   ├── model/            # shared internal data contracts (section 3)
+│   ├── provider/         # claude/codex wrapper, headless invoke, roles A/B
+│   ├── collect/          # failure context: test command run, git context
+│   ├── git/              # thin git CLI wrapper: repo root, read-only queries
+│   ├── journal/          # write and search investigations in .vestigium/journal
+│   ├── worktree/         # temporary git worktree, experiments
+│   ├── analyze/          # cross-vendor analysis A→B→agreement
+│   ├── doctor/           # environment checks (claude/codex/git) for doctor
+│   ├── loop/             # debug loop orchestrator
+│   └── textutil/         # shared text helpers (JSON parse, stream truncation)
 └── docs/
     └── ARCHITECTURE.md
 ```
 
-| Пакет | Ответственность |
+| Package | Responsibility |
 |---|---|
-| `command` | Корневая команда и роутинг подкоманд `debug`, `doctor`, `version`, `init` |
-| `output` | Слой вывода: уровни, поведение цвета при пайпе, единая обработка ошибок |
-| `config` | Чтение необязательного конфига, валидные дефолты при отсутствии файла |
-| `model` | Общие типы, которые делят остальные пакеты |
-| `provider` | Единый интерфейс модели поверх официальных CLI вендоров |
-| `collect` | Прогон тест-команды пользователя, захват вывода и кода выхода, git-контекст |
-| `git` | Тонкая обёртка над git CLI: детекция корня репозитория и read-only-запросы (последние коммиты, diff рабочего дерева, blame) для сбора контекста |
-| `journal` | Хранилище расследований, поиск по прошлым записям |
-| `worktree` | Создание и уборка временного worktree, запуск экспериментов |
-| `analyze` | Кросс-вендорный разбор: роль A выдвигает гипотезы, роль B опровергает и переранжирует, правило выхода (согласие/расхождение) |
-| `doctor` | Проверка окружения (наличие и отклик `claude`/`codex`, git-репозиторий) для команды `doctor` и автозапуска перед `debug` |
-| `loop` | Оркестрация цикла debug поверх остальных пакетов |
-| `textutil` | Общие текстовые хелперы: толерантный разбор первого JSON-объекта из ответа модели и UTF-8-безопасное усечение потоков в промптах |
+| `command` | Root command and routing for `debug`, `doctor`, `version`, `init` |
+| `output` | Output layer: levels, color when piped, unified error handling |
+| `config` | Optional config file; valid defaults when the file is missing |
+| `model` | Shared types used by the other packages |
+| `provider` | Single model interface over official vendor CLIs |
+| `collect` | Run the user test command, capture output and exit code, git context |
+| `git` | Thin git CLI wrapper: repo root detection and read-only queries (recent commits, working-tree diff, blame) for context collection |
+| `journal` | Investigation store and search over past entries |
+| `worktree` | Create and tear down a temporary worktree; run experiments |
+| `analyze` | Cross-vendor analysis: role A proposes hypotheses, role B challenges and re-ranks, exit rule (agreement / divergence) |
+| `doctor` | Environment checks (presence and response of `claude`/`codex`, git repository) for `doctor` and auto-run before `debug` |
+| `loop` | Orchestrates the debug cycle on top of the other packages |
+| `textutil` | Shared text helpers: tolerant first-JSON-object parse from model output and UTF-8-safe stream truncation in prompts |
 
-## 3. Внутренние контракты данных
+## 3. Internal data contracts
 
-Общий слой типов (пакет `model`), который делят пакеты петли. В этом разделе фиксируются наличие типов и связи между ними; состав полей — в `data-contracts.md`.
+Shared type layer (package `model`) used by the loop packages. This section fixes which types exist and how they relate; fields are in `data-contracts.md`.
 
-| Тип | Назначение |
+| Type | Purpose |
 |---|---|
-| **Контекст падения** | Вход разбора: результат прогона тест-команды (вывод, код выхода), git-контекст, извлечённые моделью затронутые файлы и класс ошибки |
-| **Гипотеза** | Версия причины с привязанным различающим экспериментом; ранжируется |
-| **Результат эксперимента** | Структурированный итог прогона эксперимента во временном worktree |
-| **Запись журнала** | Итог расследования, сериализуется в markdown с YAML-frontmatter |
+| **Failure context** | Analysis input: test-command run (output, exit code), git context, model-extracted affected files and error class |
+| **Hypothesis** | Candidate cause with a differentiating experiment; ranked |
+| **Experiment result** | Structured outcome of an experiment run in a temporary worktree |
+| **Journal entry** | Investigation outcome, serialized as markdown with YAML frontmatter |
 
-Связи:
-- «Контекст падения» подаётся на разбор и порождает набор «Гипотез».
-- Каждая «Гипотеза» проверяется экспериментом, который даёт «Результат эксперимента».
-- Итог сводится в «Запись журнала».
+Relationships:
+- Failure context feeds analysis and produces a set of hypotheses.
+- Each hypothesis is tested by an experiment that yields an experiment result.
+- The outcome is written as a journal entry.
 
-## 4. Слой провайдеров
+## 4. Provider layer
 
-| Требование | Статус |
+| Requirement | Status |
 |---|---|
-| Модели вызываются запуском официальных инструментов `claude` и `codex` как подпроцессов в неинтерактивном (headless) режиме | `зафиксировано` |
-| Единый интерфейс провайдера — обёртка на вендора; добавление вендора сводится к новой обёртке | `зафиксировано` |
-| Роли A и B: A выдаёт ранжированные гипотезы, B опровергает и переранжирует. Дефолт A = `claude`, B = `codex`, переопределяется конфигом | `зафиксировано` |
-| Выбор модели скрыт в обёртке через тир вызова: reasoning (роли A/B) — дефолтная модель вендора; cheap (извлечение контекста, сверка журнала) — дешёвый тир вендора роли A с откатом на дефолт; в конфиг не выносится | `зафиксировано` |
-| Суб-агент ограничен рассуждением, рабочее дерево не изменяет | `зафиксировано` |
-| Своя авторизация не заводится, API-ключи не хранятся, подписочные креды не проксируются | `зафиксировано` |
-| Флаги headless-режима и формат разбора вывода внешних инструментов | `предварительно`, см. раздел 7 |
+| Models are invoked by running the official `claude` and `codex` tools as non-interactive (headless) subprocesses | `settled` |
+| Single provider interface — a vendor wrapper; adding a vendor means a new wrapper | `settled` |
+| Roles A and B: A emits ranked hypotheses, B challenges and re-ranks. Default A = `claude`, B = `codex`, overridable in config | `settled` |
+| Model choice is hidden in the wrapper via call tier: reasoning (roles A/B) — vendor default model; cheap (context extract, journal match) — cheap tier of role A’s vendor with fallback to default; not exposed in config | `settled` |
+| Sub-agent is reasoning-only; it does not modify the working tree | `settled` |
+| No product-side auth; API keys are not stored; subscription credentials are not proxied | `settled` |
+| Headless flags and external-tool output parsing | `provisional`, see section 7 |
 
-## 5. Конфигурация
+## 5. Configuration
 
-Конфиг необязателен; при отсутствии файла применяются валидные дефолты.
+Config is optional; valid defaults apply when the file is missing.
 
-| Параметр | Содержание | Статус |
+| Parameter | Content | Status |
 |---|---|---|
-| Роли моделей | Назначение вендоров на роли A и B | `зафиксировано` (значения — раздел 4) |
-| Бюджет | Ограничение числа циклов петли | `зафиксировано` (как параметр) |
-| Трекинг журнала | Переопределение git-трекинга `.vestigium/journal` на уровне репозитория | `зафиксировано` (как параметр) |
-| Формат, расположение, имена ключей, схема | — | `предварительно` |
+| Model roles | Vendors assigned to roles A and B | `settled` (values — section 4) |
+| Budget | Cap on loop cycle count | `settled` (as a parameter) |
+| Journal tracking | Repo-level override for git-tracking of `.vestigium/journal` | `settled` (as a parameter) |
+| Format, location, key names, schema | — | `provisional` |
 
-## 6. Хранилище `.vestigium/`
+## 6. `.vestigium/` storage
 
-| Требование | Статус |
+| Requirement | Status |
 |---|---|
-| Каталог `.vestigium/` в корне репозитория, создаётся лениво при первой записи в журнал в ходе `debug` | `зафиксировано` |
-| `.vestigium/journal/` — одно расследование на файл, markdown с YAML-frontmatter, запись append | `зафиксировано` |
-| Каталог трекается в git по умолчанию, переопределение — на уровне репозитория | `зафиксировано` |
-| Производный индекс и дистилляция свода не строятся | `зафиксировано` (граница релиза) |
-| Эксперименты выполняются во временном git worktree, который инструмент создаёт и убирает; рабочее дерево неприкосновенно; требуется git-репозиторий | `зафиксировано` |
+| `.vestigium/` directory at the repository root, created lazily on first journal write during `debug` | `settled` |
+| `.vestigium/journal/` — one investigation per file, markdown with YAML frontmatter, append-only writes | `settled` |
+| Directory is git-tracked by default; override is per repository | `settled` |
+| No derived index and no corpus distillation | `settled` (release boundary) |
+| Experiments run in a temporary git worktree that the tool creates and removes; the working tree stays untouched; a git repository is required | `settled` |
 
-## 7. Открытые технические вопросы
+## 7. Open technical questions
 
-Вопросы ниже сверены с инструментами вживую и на момент 0.1.0 закрыты; строки сохранены как исторический след и точка пересмотра при смене версий CLI вендоров.
+The items below were verified live against the tools and are closed for 0.1.0; rows are kept as a historical trail and a revisit point when vendor CLI versions change.
 
-| Вопрос | Разрешение |
+| Question | Resolution |
 |---|---|
-| Флаги неинтерактивного (headless) режима `claude` и `codex`, формат их вывода | Сверено: `claude -p --output-format json` даёт один JSON-объект; `codex exec --json` — поток JSON Lines. Read-only `claude` удерживается через `--allowedTools` вместе с `--setting-sources ""` (одного allow-list недостаточно), `codex` — через `--sandbox read-only`. Промпт подаётся обоим через stdin |
-| Алиасы моделей по тирам (reasoning/cheap) для `claude` и `codex` | Сверено: cheap-тир `claude` — алиас `haiku`; `codex` отдельного дешёвого тира не имеет и откатывается на дефолт. Величины могут меняться с версиями CLI |
+| Non-interactive (headless) flags for `claude` and `codex`, and their output format | Verified: `claude -p --output-format json` returns one JSON object; `codex exec --json` emits JSON Lines. Read-only for `claude` is held with `--allowedTools` plus `--setting-sources ""` (allow-list alone is not enough); for `codex` — `--sandbox read-only`. Prompt is fed to both via stdin |
+| Model aliases by tier (reasoning/cheap) for `claude` and `codex` | Verified: cheap tier for `claude` is the `haiku` alias; `codex` has no separate cheap tier and falls back to default. Values may change with CLI versions |

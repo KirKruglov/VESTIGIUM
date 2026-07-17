@@ -1,78 +1,78 @@
 # DATA CONTRACTS
 
-Поля внутренних контрактов данных VESTIGIUM. Единственный источник состава полей для четырёх общих структур (пакет `model`).
+Fields of VESTIGIUM’s internal data contracts. Single source of field composition for the four shared structures (package `model`).
 
-Перечень типов и связи между ними — в `ARCHITECTURE.md`, раздел 3. Здесь — поля.
+Type list and relationships — `ARCHITECTURE.md`, section 3. Fields only here.
 
-Статус поля: `тв` — состав твёрдый; `сверить` — уточняется по мере реализации. Типы Go, сериализация и валидация здесь не приводятся.
+Field status: `solid` — composition is fixed; `verify` — refined as implementation progresses. Go types, serialization, and validation are not specified here.
 
-## 1. Контекст падения
+## 1. Failure context
 
-Вход разбора. Собирается перед первым обращением к моделям.
+Analysis input. Collected before the first model call.
 
-| Поле | Содержание | Статус |
+| Field | Content | Status |
 |---|---|---|
-| Тест-команда | Строка запуска и аргументы команды пользователя | `тв` |
-| stdout | Стандартный вывод прогона | `тв` |
-| stderr | Стандартный поток ошибок прогона | `тв` |
-| Код выхода | Код завершения тест-команды | `тв` |
-| Последние коммиты | Недавняя история git | `тв` |
-| Diff | Незакоммиченные изменения против HEAD плюс untracked-файлы (diff от последнего зелёного состояния — вне 0.1.0, fast-follow) | `тв` |
-| Blame | Авторство строк по затронутым файлам | `тв` |
-| Затронутые файлы | Извлечены моделью из вывода | `тв` |
-| Класс ошибки | Извлечён моделью из вывода | `тв` |
-| Источник входа | Прогон команды либо стектрейс через stdin | `тв` |
+| Test command | User command string and arguments | `solid` |
+| stdout | Standard output of the run | `solid` |
+| stderr | Standard error of the run | `solid` |
+| Exit code | Test-command exit code | `solid` |
+| Recent commits | Recent git history | `solid` |
+| Diff | Uncommitted changes against HEAD plus untracked files (diff from last green state is out of 0.1.0, fast-follow) | `solid` |
+| Blame | Line authorship for affected files | `solid` |
+| Affected files | Extracted by the model from output | `solid` |
+| Error class | Extracted by the model from output | `solid` |
+| Input source | Command run or stack trace via stdin | `solid` |
 
-## 2. Гипотеза
+## 2. Hypothesis
 
-Версия причины падения с привязанным экспериментом. Ранжируется в списке.
+Candidate failure cause with a bound experiment. Ranked in a list.
 
-| Поле | Содержание | Статус |
+| Field | Content | Status |
 |---|---|---|
-| Идентификатор | Ссылка на гипотезу внутри цикла (id от модели) | `тв` |
-| Ключ содержимого | Стабильная сигнатура формулировки, назначается в Go; на ней держится трекинг терминальности между циклами вместо переменного id модели | `тв` |
-| Формулировка | Предполагаемая причина падения | `тв` |
-| Ранг | Позиция в ранжированном списке | `тв` |
-| Тип эксперимента | «прогон N раз» / «git bisect»; машинные значения — `run_n` / `bisect` | `тв` |
-| Параметры эксперимента | N прогонов либо диапазон коммитов | `тв` |
-| Критерий различения | Что подтверждает или опровергает гипотезу | `тв` |
-| Источник | Роль, выдвинувшая гипотезу: A или B | `тв` |
+| Identifier | In-cycle hypothesis reference (id from the model) | `solid` |
+| Content key | Stable wording signature, assigned in Go; terminality tracking across cycles uses this instead of the model’s unstable id | `solid` |
+| Statement | Suspected failure cause | `solid` |
+| Rank | Position in the ranked list | `solid` |
+| Experiment type | “run N times” / “git bisect”; machine values — `run_n` / `bisect` | `solid` |
+| Experiment parameters | Run count N or commit range | `solid` |
+| Differentiating criterion | What confirms or refutes the hypothesis | `solid` |
+| Source | Role that proposed the hypothesis: A or B | `solid` |
 
-## 3. Результат эксперимента
+## 3. Experiment result
 
-Структурированный итог прогона эксперимента во временном worktree.
+Structured outcome of an experiment run in a temporary worktree.
 
-| Поле | Содержание | Статус |
+| Field | Content | Status |
 |---|---|---|
-| Гипотеза | Ссылка на проверяемую гипотезу (id модели и её ключ содержимого) | `тв` |
-| Тип эксперимента | «прогон N раз» / «git bisect»; машинные значения — `run_n` / `bisect` | `тв` |
-| Параметры | N прогонов либо диапазон коммитов | `тв` |
-| Исход | Для `run_n` — число падений из N (флаки против детерминизма); для `bisect` — виновный коммит | `тв` |
-| Интерпретация | Подтверждает или опровергает гипотезу (`confirms` / `refutes`) | `тв` |
+| Hypothesis | Reference to the hypothesis under test (model id and its content key) | `solid` |
+| Experiment type | “run N times” / “git bisect”; machine values — `run_n` / `bisect` | `solid` |
+| Parameters | Run count N or commit range | `solid` |
+| Outcome | For `run_n` — failure count out of N (flake vs deterministic); for `bisect` — culprit commit | `solid` |
+| Interpretation | Confirms or refutes the hypothesis (`confirms` / `refutes`) | `solid` |
 
-## 4. Запись журнала
+## 4. Journal entry
 
-Итог расследования. Один файл на расследование: markdown с YAML-frontmatter, запись append.
+Investigation outcome. One file per investigation: markdown with YAML frontmatter, append-only writes.
 
 Frontmatter:
 
-| Поле | Содержание | Статус |
+| Field | Content | Status |
 |---|---|---|
-| Идентификатор | Ссылка на запись | `сверить` |
-| Дата-время | Момент создания записи | `тв` |
-| Сигнатура симптома | Нормализованная сигнатура, построена моделью | `сверить` |
-| Класс ошибки | Из контекста падения | `тв` |
-| Затронутые файлы | Из контекста падения | `тв` |
-| Роли моделей | Вендоры на ролях A и B в этом расследовании | `тв` |
-| Число циклов | Сколько циклов петли выполнено | `тв` |
-| Статус | Машинные значения латиницей: `solved` / `diverged` / `budget_exhausted` / `journal_match` / `advisory` (stdin без эксперимента либо детерминированная не-bisect-able причина) / `no_failure` (команда завершилась кодом 0, ранний обрыв). `journal_match` и `no_failure` в запись журнала не пишутся — только статус выполнения. Локализация — только в человеко-читаемом выводе; в записи и машинных форматах латиница | `тв` |
-| Финальный вердикт | Диагноз при согласии; обе позиции при расхождении; лучшая гипотеза при исчерпании бюджета или в advisory | `сверить` |
+| Identifier | Entry reference | `verify` |
+| Date-time | Entry creation time | `solid` |
+| Symptom signature | Normalized signature built by the model | `verify` |
+| Error class | From failure context | `solid` |
+| Affected files | From failure context | `solid` |
+| Model roles | Vendors on roles A and B for this investigation | `solid` |
+| Cycle count | How many loop cycles ran | `solid` |
+| Status | Machine values in Latin: `solved` / `diverged` / `budget_exhausted` / `journal_match` / `advisory` (stdin without experiment, or deterministic non-bisect-able cause) / `no_failure` (command exited 0, early stop). `journal_match` and `no_failure` are not written into the journal entry — run status only. Localization is human-readable output only; entries and machine formats stay Latin | `solid` |
+| Final verdict | Diagnosis on agreement; both positions on divergence; best hypothesis on budget exhaust or advisory | `verify` |
 
-Тело:
+Body:
 
-| Раздел | Содержание | Статус |
+| Section | Content | Status |
 |---|---|---|
-| Контекст падения | Сводка входа расследования | `тв` |
-| Ход разбора | Гипотезы A, опровержение и переранжирование B | `тв` |
-| Эксперименты | Проведённые эксперименты и их результаты | `тв` |
-| Диагноз | Итоговый диагноз либо обе позиции при расхождении | `тв` |
+| Failure context | Summary of investigation input | `solid` |
+| Analysis | Hypotheses from A, challenge and re-ranking by B | `solid` |
+| Experiments | Experiments run and their results | `solid` |
+| Diagnosis | Final diagnosis, or both positions on divergence | `solid` |

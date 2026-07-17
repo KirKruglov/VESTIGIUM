@@ -9,3 +9,7 @@ coverage.*
 
 # OS
 .DS_Store
+
+# Local agent navigation (kept on disk, not published)
+CLAUDE.md
+**/CLAUDE.md

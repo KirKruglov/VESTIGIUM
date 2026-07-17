@@ -1,39 +1,35 @@
 # Development
 
-Сборка и разработка `vestigium`. Продукт поставляется одним статическим бинарником; для
-разработки нужен Go-тулчейн и линтер.
+Building and developing `vestigium`. The product ships as a single static binary; development needs a Go toolchain and a linter.
 
-## Требования
+## Requirements
 
-- **Go** — версия из `go.mod` (директива `go`), сейчас `1.26`. Установка: <https://go.dev/dl/>.
-- **golangci-lint** `2.x` — линтер и форматтер.
+- **Go** — version from `go.mod` (`go` directive), currently `1.26`. Install: <https://go.dev/dl/>.
+- **golangci-lint** `2.x` — linter and formatter.
   ```sh
   brew install golangci-lint
   ```
-  Либо см. <https://golangci-lint.run/welcome/install/>.
+  Or see <https://golangci-lint.run/welcome/install/>.
 
-## Команды
+## Commands
 
-Из каталога репозитория:
+From the repository root:
 
 ```sh
-go build ./...            # сборка всех пакетов
-go run ./cmd/vestigium    # запуск из исходников
-go test ./...             # тесты
-golangci-lint run ./...   # линтер (конфиг — .golangci.yml)
-gofmt -w .                # форматирование
+go build ./...            # build all packages
+go run ./cmd/vestigium    # run from source
+go test ./...             # tests
+golangci-lint run ./...   # linter (config — .golangci.yml)
+gofmt -w .                # format
 ```
 
-Точка входа — `cmd/vestigium`; раскладка пакетов описана в `ARCHITECTURE.md`.
+Entry point is `cmd/vestigium`; package layout is described in `ARCHITECTURE.md`.
 
-## Ветвление
+## Branching
 
-- **`main`** — только стабильные релизы. Сюда попадают теги `vX.Y.Z` и финальные релизы.
-- **`staging`** — постоянная интеграционная ветка. Основная линия разработки; отсюда собираются
-  пре-релизные сборки для проверки перед релизом.
-- **`feature/*`, `fix/*`** — короткоживущие ветки задач; ответвляются от `staging` и вливаются
-  обратно в `staging`.
-- **`release/X.Y.Z`** — временная ветка стабилизации. Заводится от `staging` перед релизом,
-  принимает только стабилизирующие правки, вливается в `main` с тегом, затем удаляется.
+- **`main`** — stable releases only. Tags `vX.Y.Z` and final releases land here.
+- **`staging`** — permanent integration branch. Main development line; pre-release builds for verification before a release come from here.
+- **`feature/*`, `fix/*`** — short-lived task branches; branch off `staging` and merge back into `staging`.
+- **`release/X.Y.Z`** — temporary stabilization branch. Created from `staging` before a release, accepts only stabilizing fixes, merges into `main` with a tag, then is deleted.
 
-Коммиты — на английском, в формате Conventional Commits.
+Commits are in English, Conventional Commits format.
