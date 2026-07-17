@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - goos: darwin
+            goarch: amd64
+          - goos: darwin
+            goarch: arm64
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: '0'
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p build
+          go build -trimpath \
+            -ldflags "-s -w -X main.version=${VERSION}" \
+            -o build/vestigium \
+            ./cmd/vestigium
+
+      - name: Package tarball
+        run: |
+          ASSET="vestigium-${{ matrix.goos }}-${{ matrix.goarch }}"
+          mkdir -p dist
+          # The bundled dependencies are distributed under terms that require
+          # their notices to ship with the binary, so the license texts travel
+          # inside the archive rather than beside it on the release page.
+          cp LICENSE NOTICE build/
+          # Reproducible bytes: fixed ownership, the commit time as mtime, and
+          # `gzip -n` so no timestamp lands in the gzip header. The explicit
+          # file list already fixes member order, so --sort is unnecessary.
+          SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
+          tar \
+            --owner=0 --group=0 --numeric-owner \
+            --mtime="@${SOURCE_DATE_EPOCH}" \
+            -C build \
+            -cf - vestigium LICENSE NOTICE \
+            | gzip -n -9 > "dist/${ASSET}.tar.gz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vestigium-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/vestigium-${{ matrix.goos }}-${{ matrix.goarch }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum vestigium-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/vestigium-*.tar.gz
+            dist/SHA256SUMS

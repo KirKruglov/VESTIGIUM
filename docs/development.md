@@ -5,7 +5,7 @@
 
 ## Требования
 
-- **Go** — версия из `go.mod` (директива `go`). Установка: <https://go.dev/dl/>.
+- **Go** — версия из `go.mod` (директива `go`), сейчас `1.26`. Установка: <https://go.dev/dl/>.
 - **golangci-lint** `2.x` — линтер и форматтер.
   ```sh
   brew install golangci-lint

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, staging, 'release/**']
+    branches: [main, staging]
   pull_request:
 
 jobs:

@@ -7,8 +7,10 @@ import (
 	"github.com/KirKruglov/vestigium/internal/command"
 )
 
+// version is the build version, overridable at link time with
+// -ldflags "-X main.version=X.Y.Z". It defaults to "dev" for local builds.
+var version = "dev"
+
 func main() {
-	if err := command.NewRootCommand().Execute(); err != nil {
-		os.Exit(1)
-	}
+	os.Exit(command.Execute(version))
 }

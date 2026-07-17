@@ -27,12 +27,14 @@ cli/
 │   ├── config/      # загрузка конфига, дефолты
 │   ├── model/       # внутренние контракты данных
 │   ├── provider/    # обёртка над claude и codex, headless-вызов, роли A/B
-│   ├── analyze/     # протокол разбора A→B→согласие поверх provider
 │   ├── collect/     # сбор контекста падения: тест-команда, git-контекст
+│   ├── git/         # обёртка над git CLI: корень репо, read-only-запросы
 │   ├── journal/     # запись и поиск расследований в .vestigium/journal
 │   ├── worktree/    # временный git worktree, эксперименты
+│   ├── analyze/     # кросс-вендорный разбор A→B→согласие
+│   ├── doctor/      # проверка окружения (claude/codex/git)
 │   ├── loop/        # оркестратор петли debug
-│   └── doctor/      # проверки окружения и инструкции по исправлению
+│   └── textutil/    # общие текстовые хелперы (разбор JSON, усечение потоков)
 └── docs/            # ARCHITECTURE.md, data-contracts.md, development.md
 ```
 
